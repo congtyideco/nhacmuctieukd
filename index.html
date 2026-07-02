@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADMIN — Phát thông báo LIVE Mục Tiêu Tháng</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+  body { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); min-height: 100vh; color: #e2e8f0; padding: 20px; }
+  .container { max-width: 720px; margin: 0 auto; }
+  .header { text-align: center; margin-bottom: 24px; }
+  .header h1 { font-size: 1.5rem; color: #fff; letter-spacing: 0.5px; }
+  .header p { color: #94a3b8; font-size: 0.9rem; margin-top: 4px; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 20px; margin-bottom: 18px; box-shadow: 0 8px 30px rgba(0,0,0,0.35); }
+  .card h2 { font-size: 1.05rem; color: #cbd5e1; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+
+  /* ==== STATUS ==== */
+  .status-box { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 12px; background: #0f172a; border: 2px solid #334155; }
+  .status-dot { width: 18px; height: 18px; border-radius: 50%; background: #64748b; flex-shrink: 0; }
+  .status-box.live { border-color: #dc2626; background: rgba(220,38,38,0.08); }
+  .status-box.live .status-dot { background: #ef4444; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.6); } 70% { box-shadow: 0 0 0 12px rgba(239,68,68,0); } }
+  .status-text { flex: 1; }
+  .status-text .main { font-size: 1.15rem; font-weight: 700; color: #fff; }
+  .status-text .sub { font-size: 0.85rem; color: #94a3b8; margin-top: 2px; }
+  .viewer-count { text-align: center; background: #0f172a; border-radius: 10px; padding: 8px 16px; border: 1px solid #334155; }
+  .viewer-count .num { font-size: 1.6rem; font-weight: 800; color: #38bdf8; }
+  .viewer-count .lbl { font-size: 0.7rem; color: #64748b; text-transform: uppercase; }
+
+  /* ==== FORM ==== */
+  label { display: block; font-size: 0.85rem; color: #94a3b8; margin: 12px 0 6px; }
+  input[type=text], input[type=password] { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 1rem; outline: none; transition: border 0.2s; }
+  input:focus { border-color: #38bdf8; }
+  .checkbox-row { display: flex; align-items: center; gap: 10px; margin-top: 14px; color: #cbd5e1; font-size: 0.9rem; cursor: pointer; user-select: none; }
+  .checkbox-row input { width: 18px; height: 18px; accent-color: #38bdf8; cursor: pointer; }
+
+  /* ==== BUTTONS ==== */
+  .btn-row { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+  button { border: none; border-radius: 12px; padding: 16px 20px; font-size: 1.05rem; font-weight: 700; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s; flex: 1; min-width: 180px; }
+  button:hover:not(:disabled) { transform: translateY(-2px); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-live { background: linear-gradient(135deg, #dc2626, #b91c1c); color: #fff; box-shadow: 0 6px 20px rgba(220,38,38,0.4); }
+  .btn-live:hover:not(:disabled) { box-shadow: 0 10px 28px rgba(220,38,38,0.55); }
+  .btn-stop { background: #334155; color: #e2e8f0; border: 1px solid #475569; }
+  .btn-rebroadcast { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; }
+  .btn-open { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; }
+
+  /* ==== HISTORY ==== */
+  .history-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid #334155; font-size: 0.88rem; gap: 10px; }
+  .history-item:last-child { border-bottom: none; }
+  .history-item .msg { color: #e2e8f0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .history-item .time { color: #64748b; white-space: nowrap; font-size: 0.8rem; }
+  .history-item .views { color: #38bdf8; font-weight: 700; white-space: nowrap; }
+  .empty { color: #64748b; text-align: center; padding: 16px; font-size: 0.9rem; }
+
+  /* ==== TOAST ==== */
+  #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: #16a34a; color: #fff; padding: 12px 24px; border-radius: 10px; font-weight: 600; opacity: 0; transition: all 0.3s; z-index: 10000; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+  #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  #toast.error { background: #dc2626; }
+
+  .footer-note { text-align: center; color: #475569; font-size: 0.78rem; margin-top: 8px; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>📢 QUẢN TRỊ PHÁT THÔNG BÁO LIVE</h1>
+    <p>Board "Mục Tiêu Tháng" — IDECO · Firebase Realtime</p>
+  </div>
+
+  <!-- ===== TRẠNG THÁI ===== -->
+  <div class="card">
+    <h2>📡 Trạng thái hệ thống</h2>
+    <div class="status-box" id="statusBox">
+      <div class="status-dot"></div>
+      <div class="status-text">
+        <div class="main" id="statusMain">Đang kết nối...</div>
+        <div class="sub" id="statusSub">—</div>
+      </div>
+      <div class="viewer-count">
+        <div class="num" id="viewerNum">0</div>
+        <div class="lbl">Thiết bị đã nhận</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ĐIỀU KHIỂN PHÁT ===== -->
+  <div class="card">
+    <h2>🎛️ Điều khiển phát</h2>
+    <label>Thông điệp hiển thị trên banner LIVE (tuỳ chọn)</label>
+    <input type="text" id="liveMessage" placeholder="VD: Toàn thể nhân viên chú ý — Mục tiêu tháng 7 vừa được cập nhật!" maxlength="150">
+    <label class="checkbox-row" style="margin-top:14px;">
+      <input type="checkbox" id="autoCloseOnStop">
+      Tự động đóng board trên máy nhân viên khi bấm "Dừng phát"
+    </label>
+    <div class="btn-row">
+      <button class="btn-live" id="btnLive" onclick="startBroadcast(false)">🔴 PHÁT THÔNG BÁO LIVE</button>
+      <button class="btn-stop" id="btnStop" onclick="stopBroadcast()" disabled>⏹ Dừng phát</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn-rebroadcast" id="btnRe" onclick="startBroadcast(true)">🔁 Phát lại (bung lại trên mọi máy)</button>
+      <button class="btn-open" onclick="window.open('MUCTIEU_THANG_LIVE.html','_blank')">👁 Xem board nội dung</button>
+    </div>
+    <div class="footer-note">
+      Khi bấm <b>PHÁT LIVE</b>, board Mục Tiêu Tháng sẽ <b>tự động bung ra ngay lập tức</b> trên tất cả thiết bị
+      đang mở ứng dụng — nhân viên không cần bấm icon.<br>
+      "Phát lại" tạo phiên mới → bung lại kể cả với người đã bấm "Đã đọc".
+    </div>
+  </div>
+
+  <!-- ===== LỊCH SỬ ===== -->
+  <div class="card">
+    <h2>🕐 Lịch sử phát gần đây</h2>
+    <div id="historyList"><div class="empty">Chưa có dữ liệu</div></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script>
+(function() {
+  const LIVE_PATH = 'liveBroadcast/muctieuThang';
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyD4BbsXN-vLQM4JNtMWfNsNOXPnt-a9KpM",
+    authDomain: "chuoint-2df9d.firebaseapp.com",
+    databaseURL: "https://chuoint-2df9d-default-rtdb.firebaseio.com",
+    projectId: "chuoint-2df9d",
+    storageBucket: "chuoint-2df9d.firebasestorage.app",
+    messagingSenderId: "989211370756",
+    appId: "1:989211370756:web:475391dd8d96a0b7375c51",
+    measurementId: "G-FKEXNN9VDV"
+  };
+  if (!firebase.apps.some(a => a.name === "admin_live")) {
+    firebase.initializeApp(firebaseConfig, "admin_live");
+  }
+  const db = firebase.app("admin_live").database();
+
+  // ===== TOAST =====
+  function toast(msg, isError) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = isError ? 'show error' : 'show';
+    setTimeout(() => { t.className = ''; }, 2600);
+  }
+
+  // ===== STATE =====
+  let currentCtrl = null;
+  let viewerListener = null;
+
+  function fmtTime(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    return d.toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'}) + ' ' + d.toLocaleDateString('vi-VN');
+  }
+
+  // ===== REALTIME STATUS =====
+  db.ref(LIVE_PATH + '/control').on('value', (snap) => {
+    currentCtrl = snap.val();
+    const box = document.getElementById('statusBox');
+    const main = document.getElementById('statusMain');
+    const sub = document.getElementById('statusSub');
+    const isLive = !!(currentCtrl && currentCtrl.active && currentCtrl.broadcastId);
+
+    document.getElementById('btnStop').disabled = !isLive;
+    document.getElementById('btnLive').disabled = isLive;
+
+    if (isLive) {
+      box.classList.add('live');
+      main.textContent = '🔴 ĐANG PHÁT LIVE';
+      sub.textContent = (currentCtrl.message ? '"' + currentCtrl.message + '" · ' : '') + 'Bắt đầu: ' + fmtTime(currentCtrl.startedAt);
+      watchViewers(currentCtrl.broadcastId);
+    } else {
+      box.classList.remove('live');
+      main.textContent = '⚪ Không phát';
+      sub.textContent = currentCtrl && currentCtrl.stoppedAt ? 'Lần dừng gần nhất: ' + fmtTime(currentCtrl.stoppedAt) : 'Sẵn sàng phát thông báo';
+      if (viewerListener) { viewerListener.off(); viewerListener = null; }
+      document.getElementById('viewerNum').textContent = '0';
+    }
+  });
+
+  function watchViewers(broadcastId) {
+    if (viewerListener) viewerListener.off();
+    viewerListener = db.ref(LIVE_PATH + '/viewers/' + broadcastId);
+    viewerListener.on('value', (snap) => {
+      const v = snap.val();
+      document.getElementById('viewerNum').textContent = v ? Object.keys(v).length : 0;
+    });
+  }
+
+  // ===== PHÁT LIVE =====
+  window.startBroadcast = async function(isRebroadcast) {
+    if (currentCtrl && currentCtrl.active && !isRebroadcast) {
+      toast('Đang phát rồi! Dùng "Phát lại" để bung lại.', true);
+      return;
+    }
+    const message = document.getElementById('liveMessage').value.trim() || 'Thông báo trực tiếp từ Ban điều hành';
+    const autoClose = document.getElementById('autoCloseOnStop').checked;
+    const broadcastId = 'live_' + Date.now();
+    const nowIso = new Date().toISOString();
+    try {
+      await db.ref(LIVE_PATH + '/control').set({
+        active: true,
+        broadcastId: broadcastId,
+        message: message,
+        startedAt: nowIso,
+        autoCloseOnStop: autoClose
+      });
+      // Ghi lịch sử
+      await db.ref(LIVE_PATH + '/history/' + broadcastId).set({
+        message: message, startedAt: nowIso
+      });
+      toast(isRebroadcast ? '🔁 Đã phát lại — board đang bung trên mọi máy!' : '🔴 ĐANG PHÁT LIVE — board tự bung trên mọi máy!');
+    } catch (e) {
+      toast('Lỗi: ' + e.message, true);
+    }
+  };
+
+  // ===== DỪNG PHÁT =====
+  window.stopBroadcast = async function() {
+    if (!currentCtrl || !currentCtrl.active) return;
+    const nowIso = new Date().toISOString();
+    try {
+      // Lưu số lượt xem vào lịch sử trước khi dừng
+      const bid = currentCtrl.broadcastId;
+      const viewersSnap = await db.ref(LIVE_PATH + '/viewers/' + bid).once('value');
+      const count = viewersSnap.val() ? Object.keys(viewersSnap.val()).length : 0;
+      await db.ref(LIVE_PATH + '/history/' + bid).update({ stoppedAt: nowIso, viewerCount: count });
+      await db.ref(LIVE_PATH + '/control').update({ active: false, stoppedAt: nowIso });
+      toast('⏹ Đã dừng phát');
+    } catch (e) {
+      toast('Lỗi: ' + e.message, true);
+    }
+  };
+
+  // ===== LỊCH SỬ (10 phiên gần nhất) =====
+  db.ref(LIVE_PATH + '/history').limitToLast(10).on('value', (snap) => {
+    const data = snap.val();
+    const list = document.getElementById('historyList');
+    if (!data) { list.innerHTML = '<div class="empty">Chưa có dữ liệu</div>'; return; }
+    const items = Object.entries(data)
+      .map(([id, h]) => ({ id, ...h }))
+      .sort((a, b) => (b.startedAt || '').localeCompare(a.startedAt || ''));
+    list.innerHTML = items.map(h => `
+      <div class="history-item">
+        <span class="msg">${(h.message || '—').replace(/</g,'&lt;')}</span>
+        <span class="views">👁 ${h.viewerCount != null ? h.viewerCount : '...'}</span>
+        <span class="time">${fmtTime(h.startedAt)}</span>
+      </div>`).join('');
+  });
+})();
+</script>
+</body>
+</html>
